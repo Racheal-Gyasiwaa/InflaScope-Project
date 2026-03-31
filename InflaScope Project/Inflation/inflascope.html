@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>InflaSco pe — ML Inflation Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist+Mono:wght@300;400;500;600&family=Geist:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --ink:        #0a0c10;
+  --ink-2:      #12161f;
+  --ink-3:      #1c2230;
+  --slate:      #242d3d;
+
+  --line:       #1e2840;
+  --line-2:     #293550;
+  --muted:      #3d5070;
+  --subtle:     #5a7394;
+  --mid:        #8fa8c8;
+  --text:       #d8e8f8;
+  --white:      #f0f6ff;
+  --lime:       #b8f57a;
+  --lime-dim:   #7ab83e;
+  --coral:      #ff6b6b;
+  --amber:      #ffb84d;
+  --sky:        #6dcff6;
+  --violet:     #c4a8ff;
+  --r:          6px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--ink);
+  color: var(--text);
+  font-family: 'Geist', sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Subtle grid texture */
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 0;
+  background-image:
+    linear-gradient(rgba(108,207,246,0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(108,207,246,0.02) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+}
+
+/* Ambient glow */
+body::after {
+  content: '';
+  position: fixed;
+  top: -200px; left: -200px;
+  width: 600px; height: 600px;
+  background: radial-gradient(circle, rgba(184,245,122,0.04) 0%, transparent 70%);
+  pointer-events: none; z-index: 0;
+}
+
+/* ───── SCROLLBAR ───── */
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-track { background: var(--ink); }
+::-webkit-scrollbar-thumb { background: var(--slate); border-radius: 99px; }
+
+/* ───── NAV ───── */
+nav {
+  position: sticky; top: 0; z-index: 100;
+  height: 56px;
+  background: rgba(10, 12, 16, 0.88);
+  backdrop-filter: blur(20px) saturate(1.4);
+  border-bottom: 1px solid var(--line);
+  display: flex; align-items: center;
+  padding: 0 24px;
+  gap: 0;
+}
+
+.nav-brand {
+  display: flex; align-items: center; gap: 10px;
+  margin-right: 36px;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+.nav-brand-icon {
+  width: 30px; height: 30px;
+  background: var(--lime);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+  color: var(--ink);
+  font-weight: 700;
+  font-family: 'Geist Mono', monospace;
+  flex-shrink: 0;
+  position: relative;
+}
+.nav-brand-icon::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 9px;
+  background: var(--lime);
+  opacity: 0;
+  filter: blur(8px);
+  animation: glowPulse 3s ease-in-out infinite;
+}
+@keyframes glowPulse { 0%,100%{opacity:0} 50%{opacity:0.4} }
+
+.nav-brand-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--white);
+  letter-spacing: -0.02em;
+}
+.nav-brand-name span { color: var(--lime); }
+
+.nav-items {
+  display: flex; align-items: center; height: 100%; flex: 1;
+}
+.nav-item {
+  height: 100%;
+  display: flex; align-items: center;
+  padding: 0 14px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--subtle);
+  cursor: pointer;
+  border: none; background: none;
+  border-bottom: 2px solid transparent;
+  transition: color 0.15s, border-color 0.15s;
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+  gap: 6px;
+}
+.nav-item:hover { color: var(--mid); }
+.nav-item.active { color: var(--white); border-bottom-color: var(--lime); }
+.nav-item .ni-dot {
+  width: 5px; height: 5px; border-radius: 50%;
+  background: currentColor; opacity: 0.4;
+}
+.nav-item.active .ni-dot { background: var(--lime); opacity: 1; }
+
+.nav-right {
+  margin-left: auto;
+  display: flex; align-items: center; gap: 10px;
+}
+.nav-badge {
+  font-family: 'Geist Mono', monospace;
+  font-size: 10px; font-weight: 500;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: rgba(184,245,122,0.08);
+  border: 1px solid rgba(184,245,122,0.18);
+  color: var(--lime);
+  letter-spacing: 0.04em;
+}
+.nav-avatar {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--lime) 0%, var(--sky) 100%);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+/* ───── PAGES ───── */
+.page { display: none; }
+.page.active { display: block; animation: pageIn 0.25s ease; }
+@keyframes pageIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+
+.container { max-width: 1360px; margin: 0 auto; padding: 28px 24px; }
+
+/* ───── PAGE HEADER ───── */
+.pg-header {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  margin-bottom: 28px;
+}
+.pg-title {
+  font-family: 'Instrument Serif', serif;
+  font-size: 28px;
+  font-weight: 400;
+  color: var(--white);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.pg-title em { font-style: italic; color: var(--lime); }
+.pg-sub {
+  font-size: 12.5px; color: var(--subtle);
+  margin-top: 4px;
+  font-weight: 400;
+}
+.pg-actions { display: flex; gap: 8px; align-items: center; }
+
+/* ───── STAT TAG ───── */
+.stat-tag {
+  font-family: 'Geist Mono', monospace;
+  font-size: 10px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+.st-green { background: rgba(184,245,122,0.1); color: var(--lime); border: 1px solid rgba(184,245,122,0.2); }
+.st-red { background: rgba(255,107,107,0.1); color: var(--coral); border: 1px solid rgba(255,107,107,0.2); }
+.st-amber { background: rgba(255,184,77,0.1); color: var(--amber); border: 1px solid rgba(255,184,77,0.2); }
+.st-sky { background: rgba(109,207,246,0.1); color: var(--sky); border: 1px solid rgba(109,207,246,0.2); }
+.st-violet { background: rgba(196,168,255,0.1); color: var(--violet); border: 1px solid rgba(196,168,255,0.2); }
+
+/* ───── GRIDS ───── */
+.g4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 14px; }
+.g3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 14px; }
+.g2 { display: grid; grid-template-columns: repeat(2,1fr); gap: 12px; margin-bottom: 14px; }
+.g21 { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-bottom: 14px; }
+.g12 { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; margin-bottom: 14px; }
+.mb { margin-bottom: 14px; }
+
+/* ───── CARDS ───── */
+.card {
+  background: var(--ink-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 18px 20px;
+  position: relative;
+  transition: border-color 0.2s;
+}
+.card:hover { border-color: var(--line-2); }
+
+/* Metric cards */
+.metric-card {
+  background: var(--ink-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 20px;
+  display: flex; flex-direction: column; gap: 8px;
+  transition: border-color 0.2s, transform 0.2s;
+}
+.metric-card:hover { border-color: var(--line-2); transform: translateY(-1px); }
+.mc-label {
+  font-size: 11px; font-weight: 500; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.08em;
+}
+.mc-value {
+  font-family: 'Geist Mono', monospace;
+  font-size: 32px; font-weight: 300;
+  color: var(--white);
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.mc-value.lime { color: var(--lime); }
+.mc-value.coral { color: var(--coral); }
+.mc-value.amber { color: var(--amber); }
+.mc-value.sky { color: var(--sky); }
+.mc-sub {
+  font-size: 11.5px; color: var(--subtle);
+  display: flex; align-items: center; gap: 5px;
+}
+.mc-sub .up { color: var(--lime); }
+.mc-sub .dn { color: var(--coral); }
+.mc-rule {
+  height: 1px; background: var(--line); margin: 0 -20px;
+}
+.mc-sparkline { height: 32px; margin-top: 2px; }
+
+/* Card title */
+.ct {
+  font-size: 11px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.1em;
+  color: var(--muted);
+  margin-bottom: 16px;
+  display: flex; align-items: center; gap: 10px;
+}
+.ct::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+
+/* Chart wrappers */
+.cw { position: relative; }
+.cw-tall { height: 280px; }
+.cw-mid { height: 220px; }
+.cw-sm { height: 160px; }
+
+/* ───── INSIGHT STRIPS ───── */
+.insight {
+  display: flex; gap: 12px; align-items: flex-start;
+  padding: 14px 16px;
+  border-radius: 8px;
+  margin-bottom: 10px;
+  font-size: 12.5px; line-height: 1.6;
+  color: var(--mid);
+}
+.insight:last-child { margin-bottom: 0; }
+.insight.lime { background: rgba(184,245,122,0.04); border: 1px solid rgba(184,245,122,0.1); border-left: 3px solid var(--lime); }
+.insight.coral { background: rgba(255,107,107,0.04); border: 1px solid rgba(255,107,107,0.1); border-left: 3px solid var(--coral); }
+.insight.sky { background: rgba(109,207,246,0.04); border: 1px solid rgba(109,207,246,0.1); border-left: 3px solid var(--sky); }
+.insight-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+.insight-head { font-weight: 600; font-size: 11.5px; color: var(--white); margin-bottom: 2px; }
+
+/* ───── TABLE ───── */
+.tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.tbl th {
+  font-size: 10.5px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.1em;
+  color: var(--muted); padding: 0 12px 10px;
+  text-align: left; white-space: nowrap;
+  border-bottom: 1px solid var(--line);
+}
+.tbl td {
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(28,34,48,0.6);
+  font-family: 'Geist Mono', monospace;
+  font-size: 12px; color: var(--mid);
+  vertical-align: middle;
+}
+.tbl tr:last-child td { border-bottom: none; }
+.tbl tr:hover td { background: rgba(28,34,48,0.5); color: var(--text); }
+.tbl td:first-child { font-family: 'Geist', sans-serif; font-size: 12.5px; }
+
+.pill {
+  display: inline-flex; align-items: center;
+  padding: 2px 8px; border-radius: 99px;
+  font-size: 10.5px; font-weight: 500;
+  font-family: 'Geist', sans-serif;
+}
+.pill-green { background: rgba(184,245,122,0.1); color: var(--lime); }
+.pill-red { background: rgba(255,107,107,0.1); color: var(--coral); }
+.pill-amber { background: rgba(255,184,77,0.1); color: var(--amber); }
+.pill-sky { background: rgba(109,207,246,0.1); color: var(--sky); }
+.pill-violet { background: rgba(196,168,255,0.1); color: var(--violet); }
+
+/* ───── BUTTONS ───── */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-family: 'Geist', sans-serif;
+  font-size: 12px; font-weight: 600;
+  padding: 8px 16px; border-radius: var(--r);
+  border: none; cursor: pointer;
+  transition: all 0.15s;
+  letter-spacing: 0.01em;
+}
+.btn-primary {
+  background: var(--lime); color: var(--ink);
+}
+.btn-primary:hover { background: #cdffa0; transform: translateY(-1px); }
+.btn-ghost {
+  background: transparent; color: var(--subtle);
+  border: 1px solid var(--line-2);
+}
+.btn-ghost:hover { color: var(--text); border-color: var(--muted); }
+.btn-sm { padding: 6px 12px; font-size: 11px; }
+
+/* ───── FORM ELEMENTS ───── */
+.form-row { display: flex; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+.form-group { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 120px; }
+label {
+  font-size: 10.5px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--muted);
+}
+input[type=text], input[type=number], select, textarea {
+  background: var(--ink-3);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+  color: var(--text);
+  font-family: 'Geist', sans-serif;
+  font-size: 12.5px;
+  padding: 8px 11px;
+  outline: none;
+  transition: border-color 0.15s;
+  -webkit-appearance: none;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--lime); }
+select option { background: var(--ink-2); }
+input[type=range] { width: 100%; accent-color: var(--lime); cursor: pointer; }
+
+/* ───── PROGRESS ───── */
+.prog { height: 4px; background: var(--line); border-radius: 99px; overflow: hidden; margin: 6px 0; }
+.prog-fill { height: 100%; border-radius: 99px; background: var(--lime); transition: width 0.5s ease; }
+.prog-fill.coral { background: var(--coral); }
+.prog-fill.sky { background: var(--sky); }
+.prog-fill.amber { background: var(--amber); }
+
+/* ───── UPLOAD ZONE ───── */
+.upload {
+  border: 2px dashed var(--line-2);
+  border-radius: 10px;
+  padding: 32px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: rgba(28,34,48,0.3);
+}
+.upload:hover, .upload.over {
+  border-color: var(--lime);
+  background: rgba(184,245,122,0.03);
+}
+.upload-icon { font-size: 32px; margin-bottom: 10px; opacity: 0.4; }
+.upload-text { font-size: 13px; color: var(--subtle); }
+.upload-hint { font-size: 11px; color: var(--muted); margin-top: 4px; font-family: 'Geist Mono', monospace; }
+
+/* ───── COUNTRY SELECTOR ───── */
+.ctag {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 12px 5px 8px;
+  border-radius: 99px;
+  border: 1px solid var(--line-2);
+  background: transparent;
+  font-size: 12px; color: var(--subtle);
+  cursor: pointer; transition: all 0.15s;
+}
+.ctag:hover { border-color: var(--muted); color: var(--text); }
+.ctag.active { border-color: var(--lime); color: var(--white); background: rgba(184,245,122,0.08); }
+
+/* ───── MODEL CARDS ───── */
+.model-option {
+  padding: 14px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  cursor: pointer;
+  transition: all 0.15s;
+  background: var(--ink-3);
+  margin-bottom: 8px;
+}
+.model-option:hover { border-color: var(--line-2); }
+.model-option.sel { border-color: var(--lime); background: rgba(184,245,122,0.04); }
+.model-name { font-size: 13px; font-weight: 600; color: var(--white); margin-bottom: 3px; }
+.model-option.sel .model-name { color: var(--lime); }
+.model-desc { font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+.model-tags { display: flex; gap: 4px; margin-top: 8px; flex-wrap: wrap; }
+
+/* ───── SLIDER VAR ───── */
+.svar {
+  padding: 12px 14px;
+  background: var(--ink-3);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin-bottom: 8px;
+}
+.svar-head {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 8px;
+}
+.svar-label { font-size: 11.5px; font-weight: 600; color: var(--mid); }
+.svar-val { font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--lime); font-weight: 500; }
+
+/* ───── EVAL ───── */
+.eval-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.eval-item {
+  padding: 12px 14px;
+  background: var(--ink-3);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.eval-val { font-family: 'Geist Mono', monospace; font-size: 22px; font-weight: 400; color: var(--lime); }
+.eval-lab { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 2px; }
+
+/* ───── SCHEMA ───── */
+.schema-block {
+  background: var(--ink-3);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+.schema-head {
+  background: rgba(184,245,122,0.05);
+  border-bottom: 1px solid var(--line);
+  padding: 10px 14px;
+  font-family: 'Geist Mono', monospace;
+  font-size: 12px; color: var(--lime);
+  font-weight: 500;
+}
+.schema-row {
+  display: grid; grid-template-columns: 150px 130px 1fr;
+  padding: 8px 14px;
+  border-bottom: 1px solid rgba(28,34,48,0.5);
+  font-family: 'Geist Mono', monospace;
+  font-size: 11.5px; gap: 8px;
+  align-items: center;
+}
+.schema-row:last-child { border-bottom: none; }
+.schema-row:hover { background: rgba(28,34,48,0.5); }
+.sc-name { color: var(--text); }
+.sc-name.pk { color: var(--amber); }
+.sc-type { color: var(--sky); }
+.sc-note { color: var(--muted); font-size: 11px; }
+
+/* ───── COMPARE BARS ───── */
+.cbar-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(28,34,48,0.5);
+}
+.cbar-item:last-child { border-bottom: none; }
+.cbar-country { width: 90px; font-size: 12px; color: var(--mid); }
+.cbar-wrap { flex: 1; height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; }
+.cbar-fill { height: 100%; border-radius: 99px; transition: width 0.8s ease; }
+.cbar-val { width: 48px; font-family: 'Geist Mono', monospace; font-size: 12px; text-align: right; color: var(--white); }
+
+/* ───── HERO ───── */
+.hero {
+  background: linear-gradient(135deg, var(--ink-2) 0%, var(--ink-3) 100%);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 32px 36px;
+  margin-bottom: 14px;
+  position: relative; overflow: hidden;
+  display: flex; align-items: flex-end; justify-content: space-between;
+}
+.hero::before {
+  content: '';
+  position: absolute; right: -60px; top: -60px;
+  width: 300px; height: 300px;
+  background: radial-gradient(circle, rgba(184,245,122,0.07) 0%, transparent 65%);
+  pointer-events: none;
+}
+.hero-left {}
+.hero-eyebrow {
+  font-size: 11px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.12em;
+  color: var(--lime); margin-bottom: 10px;
+  display: flex; align-items: center; gap: 8px;
+}
+.hero-eyebrow::before { content: ''; width: 20px; height: 1px; background: var(--lime); }
+.hero-title {
+  font-family: 'Instrument Serif', serif;
+  font-size: 44px; font-weight: 400;
+  color: var(--white);
+  letter-spacing: -0.03em;
+  line-height: 1.0;
+  margin-bottom: 12px;
+}
+.hero-title em { font-style: italic; color: var(--lime); }
+.hero-desc {
+  font-size: 13px; color: var(--subtle);
+  max-width: 440px; line-height: 1.7;
+  margin-bottom: 20px;
+}
+.hero-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.hero-right {
+  display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+  flex-shrink: 0; margin-left: 32px;
+}
+.hero-stat {
+  text-align: right;
+}
+.hero-stat-val {
+  font-family: 'Geist Mono', monospace;
+  font-size: 40px; font-weight: 300;
+  line-height: 1; color: var(--white);
+  letter-spacing: -0.04em;
+}
+.hero-stat-val span { font-size: 20px; color: var(--lime); }
+.hero-stat-label { font-size: 11px; color: var(--muted); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.08em; }
+
+/* ───── STATUS DOT ───── */
+.sdot {
+  width: 6px; height: 6px; border-radius: 50%;
+  display: inline-block; margin-right: 6px;
+}
+.sdot-green { background: var(--lime); box-shadow: 0 0 6px var(--lime); }
+.sdot-amber { background: var(--amber); }
+.sdot-red { background: var(--coral); }
+
+/* ───── LOADER ───── */
+.loader { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--line-2); border-top-color: var(--lime); border-radius: 50%; animation: spin 0.6s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ───── METRIC PILLS ───── */
+.mpill-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.mpill {
+  background: var(--ink-3);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px 14px;
+  font-family: 'Geist Mono', monospace;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.mpill-label { font-size: 9.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; font-family: 'Geist', sans-serif; }
+.mpill-val { font-size: 18px; color: var(--lime); font-weight: 400; }
+
+/* ───── RANGE LABEL ───── */
+.range-row { display: flex; align-items: center; gap: 10px; }
+.range-val { font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--lime); min-width: 52px; text-align: right; }
+
+/* ───── RESPONSIVE ───── */
+@media (max-width: 1000px) {
+  .g4, .g3 { grid-template-columns: repeat(2,1fr); }
+  .g21, .g12 { grid-template-columns: 1fr; }
+  .hero { flex-direction: column; gap: 20px; }
+  .hero-right { align-items: flex-start; flex-direction: row; flex-wrap: wrap; }
+}
+@media (max-width: 640px) {
+  .g4, .g3, .g2 { grid-template-columns: 1fr; }
+  .nav-items .nav-item span { display: none; }
+  .hero-title { font-size: 30px; }
+  .container { padding: 16px; }
+}
+
+/* ───── ANIMATE ───── */
+.a1 { animation: fadeUp 0.35s ease both; }
+.a2 { animation: fadeUp 0.35s 0.06s ease both; }
+.a3 { animation: fadeUp 0.35s 0.12s ease both; }
+.a4 { animation: fadeUp 0.35s 0.18s ease both; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:none} }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ NAV ═══════════════ -->
+<nav>
+  <a class="nav-brand" href="#">
+    <div class="nav-brand-icon">IS</div>
+    <span class="nav-brand-name">Infla<span>Scope</span></span>
+  </a>
+  <div class="nav-items">
+    <button class="nav-item active" onclick="showPage('dashboard')" data-page="dashboard"><div class="ni-dot"></div><span>Dashboard</span></button>
+    <button class="nav-item" onclick="showPage('data')" data-page="data"><div class="ni-dot"></div><span>Data</span></button>
+    <button class="nav-item" onclick="showPage('model')" data-page="model"><div class="ni-dot"></div><span>Model</span></button>
+    <button class="nav-item" onclick="showPage('forecast')" data-page="forecast"><div class="ni-dot"></div><span>Forecast</span></button>
+    <button class="nav-item" onclick="showPage('compare')" data-page="compare"><div class="ni-dot"></div><span>Compare</span></button>
+    <button class="nav-item" onclick="showPage('scenario')" data-page="scenario"><div class="ni-dot"></div><span>Scenarios</span></button>
+    <button class="nav-item" onclick="showPage('schema')" data-page="schema"><div class="ni-dot"></div><span>Schema</span></button>
+  </div>
+  <div class="nav-right">
+    <span class="nav-badge">LIVE</span>
+    <div class="nav-avatar">AK</div>
+  </div>
+</nav>
+
+<!-- ═══════════════ DASHBOARD ═══════════════ -->
+<div id="page-dashboard" class="page active">
+<div class="container">
+
+  <div class="hero a1">
+    <div class="hero-left">
+      <div class="hero-eyebrow">ML Inflation Intelligence Platform</div>
+      <div class="hero-title">Emerging Markets<br><em>Inflation Forecast</em></div>
+      <div class="hero-desc">Machine learning-powered modeling of inflation dynamics across 12 emerging economies — CPI, interest rates, exchange rates &amp; GDP growth in one unified platform.</div>
+      <div class="hero-chips">
+        <span class="stat-tag st-green">Java Spring Boot</span>
+        <span class="stat-tag st-sky">MySQL / PostgreSQL</span>
+        <span class="stat-tag st-amber">Linear Regression</span>
+        <span class="stat-tag st-violet">ARIMA · Time Series</span>
+      </div>
+    </div>
+    <div class="hero-right">
+      <div class="hero-stat">
+        <div class="hero-stat-val">8.47<span>%</span></div>
+        <div class="hero-stat-label">Avg CPI Inflation</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-val" style="color:var(--lime)">0.913</div>
+        <div class="hero-stat-label">Model R² Score</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="g4 a2">
+    <div class="metric-card">
+      <div class="mc-label">Avg CPI Inflation</div>
+      <div class="mc-value coral">8.47<span style="font-size:18px">%</span></div>
+      <div class="mc-rule"></div>
+      <div class="mc-sub"><span class="up">↑ 1.2pp</span> from last quarter</div>
+    </div>
+    <div class="metric-card">
+      <div class="mc-label">Model Accuracy R²</div>
+      <div class="mc-value lime">0.913</div>
+      <div class="mc-rule"></div>
+      <div class="mc-sub">Linear Regression — 5yr data</div>
+    </div>
+    <div class="metric-card">
+      <div class="mc-label">RMSE Score</div>
+      <div class="mc-value amber">0.42</div>
+      <div class="mc-rule"></div>
+      <div class="mc-sub">MAE: 0.31 · Retrained today</div>
+    </div>
+    <div class="metric-card">
+      <div class="mc-label">Countries Tracked</div>
+      <div class="mc-value sky">12</div>
+      <div class="mc-rule"></div>
+      <div class="mc-sub">Emerging markets only</div>
+    </div>
+  </div>
+
+  <div class="g21 a3">
+    <div class="card">
+      <div class="ct">Historical CPI Inflation — Multi-Country</div>
+      <div class="cw cw-tall"><canvas id="cpiHistChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="ct">Feature Correlation with CPI</div>
+      <div class="cw cw-tall"><canvas id="corrChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="g3 a3">
+    <div class="card">
+      <div class="ct">Interest Rate vs Inflation</div>
+      <div class="cw cw-mid"><canvas id="intInflChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="ct">Exchange Rate Index</div>
+      <div class="cw cw-mid"><canvas id="fxChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="ct">GDP Growth Rate</div>
+      <div class="cw cw-mid"><canvas id="gdpChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="g2 a4">
+    <div class="card">
+      <div class="ct">Active Insights</div>
+      <div class="insight lime">
+        <div class="insight-icon">📈</div>
+        <div>
+          <div class="insight-head">Upward Pressure Detected</div>
+          Nigeria's CPI has risen 3 consecutive quarters, driven by exchange rate depreciation (−14.2%) and elevated money supply growth. Model confidence: <strong style="color:var(--lime)">87%</strong>.
+        </div>
+      </div>
+      <div class="insight coral">
+        <div class="insight-icon">⚠️</div>
+        <div>
+          <div class="insight-head">Interest Rate Lag Effect</div>
+          Brazil's recent 200bps rate hike is expected to dampen inflation by an estimated 1.8–2.4pp over the next 2 quarters (typical lag: 6–9 months).
+        </div>
+      </div>
+      <div class="insight sky">
+        <div class="insight-icon">ℹ️</div>
+        <div>
+          <div class="insight-head">GDP–Inflation Divergence</div>
+          Ghana shows GDP growth of 3.1% alongside 11.4% inflation — supply-side constraints rather than demand-pull drivers.
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ct">Country Status Snapshot</div>
+      <table class="tbl">
+        <thead><tr>
+          <th>Country</th><th>Inflation</th><th>Trend</th><th>Model</th><th>Status</th>
+        </tr></thead>
+        <tbody id="countrySnapshotTbl"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════ DATA ═══════════════ -->
+<div id="page-data" class="page">
+<div class="container">
+  <div class="pg-header">
+    <div>
+      <div class="pg-title">Data <em>Management</em></div>
+      <div class="pg-sub">Import, preprocess, and manage economic datasets</div>
+    </div>
+    <div class="pg-actions">
+      <span class="stat-tag st-sky">Feature 1–2</span>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="ct">Import CSV Dataset</div>
+      <div class="upload" id="uploadZone" onclick="document.getElementById('csvFile').click()">
+        <div class="upload-icon">⊞</div>
+        <div class="upload-text">Drop CSV here or click to browse</div>
+        <div class="upload-hint">economic_data.csv — year, country, cpi, interest_rate, exchange_rate, gdp_growth</div>
+      </div>
+      <input type="file" id="csvFile" accept=".csv" style="display:none" onchange="loadCSV(event)"/>
+      <br/>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Dataset Name</label>
+          <input type="text" value="emerging_markets_2010_2024"/>
+        </div>
+        <div class="form-group">
+          <label>Source</label>
+          <select>
+            <option>World Bank</option><option>IMF WEO</option>
+            <option>FRED</option><option>Custom</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-primary btn-sm" onclick="loadSampleData()">+ Load Sample Data</button>
+        <button class="btn btn-ghost btn-sm" onclick="exportData()">↓ Export CSV</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="ct">Preprocessing Pipeline</div>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:20px;">
+        <div style="font-size:12.5px;color:var(--mid);display:flex;align-items:center;gap:6px;"><span class="sdot sdot-green"></span>Missing value imputation — mean/median fill</div>
+        <div style="font-size:12.5px;color:var(--mid);display:flex;align-items:center;gap:6px;"><span class="sdot sdot-green"></span>Outlier detection — IQR method</div>
+        <div style="font-size:12.5px;color:var(--mid);display:flex;align-items:center;gap:6px;"><span class="sdot sdot-green"></span>Min-max normalization applied</div>
+        <div style="font-size:12.5px;color:var(--mid);display:flex;align-items:center;gap:6px;"><span class="sdot sdot-amber"></span>Stationarity check — ADF test pending</div>
+        <div style="font-size:12.5px;color:var(--mid);display:flex;align-items:center;gap:6px;"><span class="sdot sdot-amber"></span>Feature engineering — lag variables</div>
+        <div style="font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:6px;"><span class="sdot sdot-red"></span>Train/test split — awaiting data</div>
+      </div>
+      <div class="ct" style="margin-bottom:12px;">Normalization Progress</div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <div><div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="font-size:11.5px;color:var(--subtle)">CPI Index</span><span style="font-family:'Geist Mono';font-size:11px;color:var(--lime)">92%</span></div><div class="prog"><div class="prog-fill" style="width:92%"></div></div></div>
+        <div><div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="font-size:11.5px;color:var(--subtle)">Exchange Rate</span><span style="font-family:'Geist Mono';font-size:11px;color:var(--sky)">78%</span></div><div class="prog"><div class="prog-fill sky" style="width:78%"></div></div></div>
+        <div><div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="font-size:11.5px;color:var(--subtle)">Interest Rate</span><span style="font-family:'Geist Mono';font-size:11px;color:var(--lime)">100%</span></div><div class="prog"><div class="prog-fill" style="width:100%"></div></div></div>
+        <div><div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="font-size:11.5px;color:var(--subtle)">GDP Growth</span><span style="font-family:'Geist Mono';font-size:11px;color:var(--amber)">65%</span></div><div class="prog"><div class="prog-fill amber" style="width:65%"></div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ct">Dataset Preview <span id="rowCount" class="stat-tag st-green" style="font-size:10px;padding:2px 7px;">0 rows</span></div>
+    <div style="overflow-x:auto;max-height:340px;overflow-y:auto;">
+      <table class="tbl" id="dataPreviewTable">
+        <thead><tr>
+          <th>#</th><th>Country</th><th>Year</th><th>CPI (%)</th><th>Interest Rate (%)</th>
+          <th>Exchange Rate</th><th>GDP Growth (%)</th><th>Money Supply</th><th>Status</th>
+        </tr></thead>
+        <tbody id="dataPreviewBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════ MODEL ═══════════════ -->
+<div id="page-model" class="page">
+<div class="container">
+  <div class="pg-header">
+    <div>
+      <div class="pg-title">Prediction <em>Model</em></div>
+      <div class="pg-sub">Configure, train, and evaluate ML algorithms</div>
+    </div>
+    <div class="pg-actions"><span class="stat-tag st-violet">Feature 4 &amp; 6</span></div>
+  </div>
+
+  <div class="g12">
+    <div class="card">
+      <div class="ct">Algorithm</div>
+      <div class="model-option sel" onclick="selectModel(this,'lr')"><div class="model-name">Linear Regression</div><div class="model-desc">Multivariate OLS on CPI, interest rate, exchange rate, GDP. Fast, interpretable, strong baseline.</div><div class="model-tags"><span class="stat-tag st-green" style="font-size:10px">Fast</span><span class="stat-tag st-sky" style="font-size:10px">Interpretable</span></div></div>
+      <div class="model-option" onclick="selectModel(this,'arima')"><div class="model-name">ARIMA (p,d,q)</div><div class="model-desc">AutoRegressive Integrated Moving Average. Best for univariate time series with seasonality.</div><div class="model-tags"><span class="stat-tag st-violet" style="font-size:10px">Time Series</span><span class="stat-tag st-amber" style="font-size:10px">Seasonal</span></div></div>
+      <div class="model-option" onclick="selectModel(this,'rf')"><div class="model-name">Random Forest</div><div class="model-desc">Ensemble tree model capturing non-linear relationships between macroeconomic variables.</div><div class="model-tags"><span class="stat-tag st-amber" style="font-size:10px">Non-linear</span><span class="stat-tag st-violet" style="font-size:10px">Ensemble</span></div></div>
+      <div class="model-option" onclick="selectModel(this,'lstm')"><div class="model-name">LSTM Neural Network</div><div class="model-desc">Long Short-Term Memory for long-range temporal dependencies in inflation dynamics.</div><div class="model-tags"><span class="stat-tag st-sky" style="font-size:10px">Deep Learning</span><span class="stat-tag st-violet" style="font-size:10px">Sequence</span></div></div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div class="card">
+        <div class="ct">Hyperparameters</div>
+        <div class="form-row">
+          <div class="form-group"><label>Train/Test Split</label><select><option>80/20</option><option>70/30</option><option>90/10</option></select></div>
+          <div class="form-group"><label>Features</label><select><option>All (CPI + INT + FX + GDP)</option><option>CPI + Interest Rate</option><option>CPI + Exchange Rate</option></select></div>
+          <div class="form-group"><label>Horizon</label><select><option>4 Quarters</option><option>8 Quarters</option><option>12 Quarters</option></select></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Regularization (α)</label><div class="range-row"><input type="range" min="0" max="1" step="0.05" value="0.1" oninput="this.nextElementSibling.textContent=parseFloat(this.value).toFixed(2)"/><span class="range-val">0.10</span></div></div>
+          <div class="form-group"><label>Learning Rate</label><div class="range-row"><input type="range" min="0.001" max="0.1" step="0.001" value="0.01" oninput="this.nextElementSibling.textContent=parseFloat(this.value).toFixed(3)"/><span class="range-val">0.010</span></div></div>
+        </div>
+        <button class="btn btn-primary" id="trainBtn" onclick="trainModel()">Train Model</button>
+      </div>
+
+      <div class="card">
+        <div class="ct">Evaluation Metrics <span id="evalBadge" style="display:none" class="stat-tag st-green">TRAINED</span></div>
+        <div class="eval-grid">
+          <div class="eval-item"><div class="eval-val" id="ev-mae">—</div><div class="eval-lab">MAE</div></div>
+          <div class="eval-item"><div class="eval-val" id="ev-rmse">—</div><div class="eval-lab">RMSE</div></div>
+          <div class="eval-item"><div class="eval-val" id="ev-r2">—</div><div class="eval-lab">R² Score</div></div>
+          <div class="eval-item"><div class="eval-val" id="ev-mape">—</div><div class="eval-lab">MAPE (%)</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="ct">Actual vs Predicted</div>
+        <div class="cw cw-mid"><canvas id="actualPredChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ct">Residual Analysis</div>
+    <div class="cw cw-mid"><canvas id="residualChart"></canvas></div>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════ FORECAST ═══════════════ -->
+<div id="page-forecast" class="page">
+<div class="container">
+  <div class="pg-header">
+    <div>
+      <div class="pg-title"><em>Forecasting</em> Module</div>
+      <div class="pg-sub">Generate future inflation predictions with confidence intervals</div>
+    </div>
+    <div class="pg-actions"><span class="stat-tag st-amber">Feature 5</span></div>
+  </div>
+
+  <div class="g2 mb">
+    <div class="card">
+      <div class="ct">Configuration</div>
+      <div class="form-row">
+        <div class="form-group"><label>Country</label><select id="fcCountry" onchange="updateForecast()"><option>Nigeria</option><option>Brazil</option><option>Ghana</option><option>India</option><option>Egypt</option><option>Turkey</option><option>Kenya</option><option>Argentina</option></select></div>
+        <div class="form-group"><label>Horizon (Quarters)</label><select id="fcHorizon" onchange="updateForecast()"><option>4</option><option>6</option><option>8</option><option>12</option></select></div>
+        <div class="form-group"><label>Confidence</label><select id="fcConf" onchange="updateForecast()"><option>90%</option><option>95%</option><option>80%</option></select></div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="runForecast()">↗ Run Forecast</button>
+    </div>
+    <div class="card">
+      <div class="ct">Forecast Summary</div>
+      <div class="mpill-row" id="forecastMetrics">
+        <div class="mpill"><span class="mpill-label">Next Quarter</span><span class="mpill-val" id="fc-q1">—</span></div>
+        <div class="mpill"><span class="mpill-label">Q+2</span><span class="mpill-val" id="fc-q2">—</span></div>
+        <div class="mpill"><span class="mpill-label">Q+3</span><span class="mpill-val" id="fc-q3">—</span></div>
+        <div class="mpill"><span class="mpill-label">Q+4</span><span class="mpill-val" id="fc-q4">—</span></div>
+      </div>
+      <div class="insight lime" id="fcInsight">
+        <div class="insight-icon">🔮</div>
+        <div><div class="insight-head">Forecast Insight</div>Nigeria's inflation is projected to peak at ~9.4% in Q2 2025 before moderating. Downside risk from fuel subsidy removal.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card mb">
+    <div class="ct">Inflation Forecast with Confidence Interval</div>
+    <div class="cw cw-tall"><canvas id="forecastChart"></canvas></div>
+  </div>
+
+  <div class="card">
+    <div class="ct">Quarterly Forecast Table</div>
+    <table class="tbl">
+      <thead><tr><th>Quarter</th><th>Point Estimate</th><th>Lower CI</th><th>Upper CI</th><th>Change</th><th>Risk</th></tr></thead>
+      <tbody id="forecastTableBody"></tbody>
+    </table>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════ COMPARE ═══════════════ -->
+<div id="page-compare" class="page">
+<div class="container">
+  <div class="pg-header">
+    <div>
+      <div class="pg-title">Multi-Country <em>Comparison</em></div>
+      <div class="pg-sub">Side-by-side inflation analysis across emerging economies</div>
+    </div>
+    <div class="pg-actions"><span class="stat-tag st-sky">Feature 7</span></div>
+  </div>
+
+  <div class="card mb">
+    <div class="ct">Select Countries</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;" id="countrySelector"></div>
+  </div>
+
+  <div class="g2 mb">
+    <div class="card">
+      <div class="ct">Current Inflation Ranking</div>
+      <div id="compareBarList"></div>
+    </div>
+    <div class="card">
+      <div class="ct">Macro Indicators Radar</div>
+      <div class="cw cw-tall"><canvas id="radarChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card mb">
+    <div class="ct">Inflation Trend Comparison (2019–2024)</div>
+    <div class="cw cw-tall"><canvas id="compareLineChart"></canvas></div>
+  </div>
+
+  <div class="card">
+    <div class="ct">Country Deep Dive</div>
+    <table class="tbl">
+      <thead><tr><th>Country</th><th>2022</th><th>2023</th><th>2024</th><th>Interest Rate</th><th>FX Change</th><th>GDP Growth</th><th>Outlook</th></tr></thead>
+      <tbody id="countryDeepTable"></tbody>
+    </table>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════ SCENARIO ═══════════════ -->
+<div id="page-scenario" class="page">
+<div class="container">
+  <div class="pg-header">
+    <div>
+      <div class="pg-title">Scenario <em>Simulation</em></div>
+      <div class="pg-sub">Adjust macroeconomic variables and observe inflation impact in real time</div>
+    </div>
+    <div class="pg-actions"><span class="stat-tag st-coral" style="background:rgba(255,107,107,0.1);color:var(--coral);border:1px solid rgba(255,107,107,0.2)">Feature 9</span></div>
+  </div>
+
+  <div class="g12">
+    <div class="card">
+      <div class="ct">Variable Controls</div>
+      <div class="svar"><div class="svar-head"><span class="svar-label">Interest Rate (%)</span><span class="svar-val" id="sv-int">12.50%</span></div><input type="range" min="0" max="30" step="0.5" value="12.5" oninput="updateScenario('int',this.value)"/></div>
+      <div class="svar"><div class="svar-head"><span class="svar-label">FX Depreciation (%)</span><span class="svar-val" id="sv-fx">8.00%</span></div><input type="range" min="-20" max="60" step="0.5" value="8" oninput="updateScenario('fx',this.value)"/></div>
+      <div class="svar"><div class="svar-head"><span class="svar-label">GDP Growth (%)</span><span class="svar-val" id="sv-gdp">3.20%</span></div><input type="range" min="-5" max="12" step="0.1" value="3.2" oninput="updateScenario('gdp',this.value)"/></div>
+      <div class="svar"><div class="svar-head"><span class="svar-label">Money Supply Growth (%)</span><span class="svar-val" id="sv-ms">14.00%</span></div><input type="range" min="0" max="50" step="0.5" value="14" oninput="updateScenario('ms',this.value)"/></div>
+      <div class="svar"><div class="svar-head"><span class="svar-label">Oil Price (USD/bbl)</span><span class="svar-val" id="sv-oil">$85</span></div><input type="range" min="40" max="150" step="1" value="85" oninput="updateScenario('oil',this.value)"/></div>
+      <div class="svar"><div class="svar-head"><span class="svar-label">Fiscal Deficit (% GDP)</span><span class="svar-val" id="sv-def">4.50%</span></div><input type="range" min="0" max="20" step="0.25" value="4.5" oninput="updateScenario('def',this.value)"/></div>
+      <br/>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-primary btn-sm" onclick="runScenario()">▶ Run Simulation</button>
+        <button class="btn btn-ghost btn-sm" onclick="resetScenario()">↺ Reset</button>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div class="card">
+        <div class="ct">Predicted Inflation</div>
+        <div style="display:flex;align-items:baseline;gap:14px;margin-bottom:16px;">
+          <div style="font-family:'Geist Mono',monospace;font-size:56px;font-weight:300;color:var(--coral);line-height:1;letter-spacing:-0.04em;" id="scenarioResult">11.3%</div>
+          <div>
+            <div style="font-size:13px;color:var(--subtle)">Predicted Inflation</div>
+            <div style="font-family:'Geist Mono',monospace;font-size:11.5px;color:var(--muted)">Baseline: 8.47% · Δ: <span id="scenarioDelta" style="color:var(--coral)">+2.83pp</span></div>
+          </div>
+        </div>
+        <div style="background:var(--line);height:8px;border-radius:99px;overflow:hidden;">
+          <div id="scenarioBar" style="height:100%;border-radius:99px;width:75%;background:linear-gradient(90deg,var(--lime),var(--coral));transition:width 0.4s ease;"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-family:'Geist Mono';font-size:10px;color:var(--muted);margin-top:5px;"><span>0%</span><span>10%</span><span>20%</span><span>30%+</span></div>
+      </div>
+      <div class="card">
+        <div class="ct">Impact Decomposition</div>
+        <div class="cw" style="height:180px;"><canvas id="impactChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="ct">Scenario Insights</div>
+        <div class="insight coral"><div class="insight-icon">⚠️</div><div><div class="insight-head">High FX Depreciation</div>Exchange rate depreciation at 8% adds ~1.2pp to inflation via import cost pass-through.</div></div>
+        <div class="insight lime"><div class="insight-icon">📊</div><div><div class="insight-head">Money Supply Effect</div>Money supply growth of 14% is above the 10% threshold historically associated with elevated inflation.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ct">Scenario History</div>
+    <div class="cw cw-mid"><canvas id="scenarioHistChart"></canvas></div>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════ SCHEMA ═══════════════ -->
+<div id="page-schema" class="page">
+<div class="container">
+  <div class="pg-header">
+    <div>
+      <div class="pg-title">Database <em>Schema</em></div>
+      <div class="pg-sub">MySQL / PostgreSQL schema for the Java Spring Boot persistence layer</div>
+    </div>
+    <div class="pg-actions"><span class="stat-tag st-sky">Java + SQL</span></div>
+  </div>
+
+  <div class="g2">
+    <div>
+      <div class="schema-block">
+        <div class="schema-head">⊡ economic_data</div>
+        <div class="schema-row"><span class="sc-name pk">id</span><span class="sc-type">BIGINT PK</span><span class="sc-note">AUTO_INCREMENT</span></div>
+        <div class="schema-row"><span class="sc-name">country_id</span><span class="sc-type">BIGINT FK</span><span class="sc-note">→ countries.id</span></div>
+        <div class="schema-row"><span class="sc-name">year</span><span class="sc-type">INT</span><span class="sc-note">e.g. 2023</span></div>
+        <div class="schema-row"><span class="sc-name">quarter</span><span class="sc-type">INT</span><span class="sc-note">1–4</span></div>
+        <div class="schema-row"><span class="sc-name">cpi_rate</span><span class="sc-type">DECIMAL(6,3)</span><span class="sc-note">Consumer Price Index %</span></div>
+        <div class="schema-row"><span class="sc-name">interest_rate</span><span class="sc-type">DECIMAL(6,3)</span><span class="sc-note">Central bank rate %</span></div>
+        <div class="schema-row"><span class="sc-name">exchange_rate</span><span class="sc-type">DECIMAL(12,4)</span><span class="sc-note">vs USD</span></div>
+        <div class="schema-row"><span class="sc-name">gdp_growth</span><span class="sc-type">DECIMAL(6,3)</span><span class="sc-note">YoY %</span></div>
+        <div class="schema-row"><span class="sc-name">money_supply</span><span class="sc-type">DECIMAL(18,2)</span><span class="sc-note">M2 in millions USD</span></div>
+        <div class="schema-row"><span class="sc-name">created_at</span><span class="sc-type">TIMESTAMP</span><span class="sc-note">DEFAULT NOW()</span></div>
+      </div>
+      <div class="schema-block">
+        <div class="schema-head">⊡ countries</div>
+        <div class="schema-row"><span class="sc-name pk">id</span><span class="sc-type">BIGINT PK</span><span class="sc-note">AUTO_INCREMENT</span></div>
+        <div class="schema-row"><span class="sc-name">code</span><span class="sc-type">CHAR(3)</span><span class="sc-note">ISO alpha-3 e.g. NGA</span></div>
+        <div class="schema-row"><span class="sc-name">name</span><span class="sc-type">VARCHAR(100)</span><span class="sc-note">Full country name</span></div>
+        <div class="schema-row"><span class="sc-name">region</span><span class="sc-type">VARCHAR(50)</span><span class="sc-note">Sub-Saharan Africa, etc.</span></div>
+        <div class="schema-row"><span class="sc-name">currency</span><span class="sc-type">CHAR(3)</span><span class="sc-note">ISO currency code</span></div>
+        <div class="schema-row"><span class="sc-name">is_emerging</span><span class="sc-type">BOOLEAN</span><span class="sc-note">DEFAULT TRUE</span></div>
+      </div>
+    </div>
+    <div>
+      <div class="schema-block">
+        <div class="schema-head">⊡ model_runs</div>
+        <div class="schema-row"><span class="sc-name pk">id</span><span class="sc-type">BIGINT PK</span><span class="sc-note">AUTO_INCREMENT</span></div>
+        <div class="schema-row"><span class="sc-name">model_type</span><span class="sc-type">ENUM</span><span class="sc-note">LR, ARIMA, RF, LSTM</span></div>
+        <div class="schema-row"><span class="sc-name">country_id</span><span class="sc-type">BIGINT FK</span><span class="sc-note">nullable = all countries</span></div>
+        <div class="schema-row"><span class="sc-name">train_from</span><span class="sc-type">DATE</span><span class="sc-note">Training start</span></div>
+        <div class="schema-row"><span class="sc-name">train_to</span><span class="sc-type">DATE</span><span class="sc-note">Training end</span></div>
+        <div class="schema-row"><span class="sc-name">mae</span><span class="sc-type">DECIMAL(8,5)</span><span class="sc-note">Mean Absolute Error</span></div>
+        <div class="schema-row"><span class="sc-name">rmse</span><span class="sc-type">DECIMAL(8,5)</span><span class="sc-note">Root Mean Square Error</span></div>
+        <div class="schema-row"><span class="sc-name">r2_score</span><span class="sc-type">DECIMAL(6,4)</span><span class="sc-note">R² coefficient</span></div>
+        <div class="schema-row"><span class="sc-name">hyperparams</span><span class="sc-type">JSON</span><span class="sc-note">Model config blob</span></div>
+        <div class="schema-row"><span class="sc-name">run_at</span><span class="sc-type">TIMESTAMP</span><span class="sc-note">Training timestamp</span></div>
+      </div>
+      <div class="schema-block">
+        <div class="schema-head">⊡ forecasts</div>
+        <div class="schema-row"><span class="sc-name pk">id</span><span class="sc-type">BIGINT PK</span><span class="sc-note">AUTO_INCREMENT</span></div>
+        <div class="schema-row"><span class="sc-name">model_run_id</span><span class="sc-type">BIGINT FK</span><span class="sc-note">→ model_runs.id</span></div>
+        <div class="schema-row"><span class="sc-name">country_id</span><span class="sc-type">BIGINT FK</span><span class="sc-note">→ countries.id</span></div>
+        <div class="schema-row"><span class="sc-name">forecast_year</span><span class="sc-type">INT</span><span class="sc-note">Predicted year</span></div>
+        <div class="schema-row"><span class="sc-name">forecast_q</span><span class="sc-type">INT</span><span class="sc-note">Predicted quarter</span></div>
+        <div class="schema-row"><span class="sc-name">predicted_cpi</span><span class="sc-type">DECIMAL(6,3)</span><span class="sc-note">Point estimate</span></div>
+        <div class="schema-row"><span class="sc-name">ci_lower</span><span class="sc-type">DECIMAL(6,3)</span><span class="sc-note">Lower bound</span></div>
+        <div class="schema-row"><span class="sc-name">ci_upper</span><span class="sc-type">DECIMAL(6,3)</span><span class="sc-note">Upper bound</span></div>
+        <div class="schema-row"><span class="sc-name">ci_level</span><span class="sc-type">DECIMAL(4,2)</span><span class="sc-note">0.90 or 0.95</span></div>
+      </div>
+      <div class="schema-block">
+        <div class="schema-head">⊡ scenarios</div>
+        <div class="schema-row"><span class="sc-name pk">id</span><span class="sc-type">BIGINT PK</span><span class="sc-note">AUTO_INCREMENT</span></div>
+        <div class="schema-row"><span class="sc-name">name</span><span class="sc-type">VARCHAR(100)</span><span class="sc-note">Scenario label</span></div>
+        <div class="schema-row"><span class="sc-name">variables</span><span class="sc-type">JSON</span><span class="sc-note">Input variable map</span></div>
+        <div class="schema-row"><span class="sc-name">predicted_inflation</span><span class="sc-type">DECIMAL(6,3)</span><span class="sc-note">Model output</span></div>
+        <div class="schema-row"><span class="sc-name">created_at</span><span class="sc-type">TIMESTAMP</span><span class="sc-note">DEFAULT NOW()</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ct">Java Spring Boot — Service Architecture</div>
+    <div class="g3">
+      <div style="background:var(--ink-3);border:1px solid var(--line);border-radius:8px;padding:16px;">
+        <div style="font-family:'Geist Mono',monospace;font-size:11px;color:var(--lime);margin-bottom:10px;font-weight:500;">Controller Layer</div>
+        <div style="font-size:12px;color:var(--subtle);line-height:2;font-family:'Geist Mono',monospace;">DataController.java<br/>ModelController.java<br/>ForecastController.java<br/>ScenarioController.java<br/>CountryController.java</div>
+      </div>
+      <div style="background:var(--ink-3);border:1px solid var(--line);border-radius:8px;padding:16px;">
+        <div style="font-family:'Geist Mono',monospace;font-size:11px;color:var(--sky);margin-bottom:10px;font-weight:500;">Service Layer</div>
+        <div style="font-size:12px;color:var(--subtle);line-height:2;font-family:'Geist Mono',monospace;">DataPreprocessService.java<br/>RegressionModelService.java<br/>ForecastingService.java<br/>EvaluationService.java<br/>ScenarioSimService.java</div>
+      </div>
+      <div style="background:var(--ink-3);border:1px solid var(--line);border-radius:8px;padding:16px;">
+        <div style="font-family:'Geist Mono',monospace;font-size:11px;color:var(--amber);margin-bottom:10px;font-weight:500;">Repository / DAO</div>
+        <div style="font-size:12px;color:var(--subtle);line-height:2;font-family:'Geist Mono',monospace;">EconomicDataRepo.java<br/>CountryRepo.java<br/>ModelRunRepo.java<br/>ForecastRepo.java<br/>ScenarioRepo.java</div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ═══════════════ JAVASCRIPT ═══════════════ -->
+<script>
+const MONTHS = ['Q1 2019','Q2 2019','Q3 2019','Q4 2019','Q1 2020','Q2 2020','Q3 2020','Q4 2020','Q1 2021','Q2 2021','Q3 2021','Q4 2021','Q1 2022','Q2 2022','Q3 2022','Q4 2022','Q1 2023','Q2 2023','Q3 2023','Q4 2023','Q1 2024','Q2 2024','Q3 2024','Q4 2024'];
+const COUNTRIES = {
+  Nigeria:  {flag:'🇳🇬',data:[11.2,11.4,11.6,11.8,13.2,12.8,13.7,15.6,16.8,17.2,16.7,15.9,15.7,17.9,20.0,21.3,21.9,22.8,24.0,28.9,31.7,33.9,32.1,30.7],rate:26.75,fx:'+14.2%',gdp:2.9,outlook:'Moderate Risk'},
+  Brazil:   {flag:'🇧🇷',data:[3.9,4.0,3.2,4.3,3.3,2.1,2.8,4.8,6.2,8.1,10.2,10.1,10.5,11.9,8.7,5.9,5.6,4.1,5.2,4.7,3.9,4.6,4.5,4.8],rate:10.5,fx:'-6.1%',gdp:3.1,outlook:'Improving'},
+  Ghana:    {flag:'🇬🇭',data:[9.1,9.3,8.4,7.9,7.8,11.2,10.9,10.4,9.7,8.5,10.9,12.5,19.4,23.6,33.9,54.1,54.0,43.1,38.1,35.2,30.8,21.5,20.4,22.1],rate:29.0,fx:'+5.2%',gdp:3.1,outlook:'Recovering'},
+  India:    {flag:'🇮🇳',data:[2.9,3.0,3.4,7.4,6.6,6.2,6.7,4.6,4.9,5.2,4.3,5.7,7.0,7.0,7.4,5.7,6.8,4.8,4.9,5.7,5.1,4.8,3.6,5.5],rate:6.5,fx:'+1.8%',gdp:7.2,outlook:'Stable'},
+  Egypt:    {flag:'🇪🇬',data:[8.9,9.2,7.0,7.1,5.3,5.3,4.2,5.9,4.9,4.8,6.4,7.2,8.8,13.3,15.3,21.3,25.8,32.7,40.3,33.7,29.8,27.5,26.2,24.4],rate:27.25,fx:'+52.3%',gdp:2.7,outlook:'High Risk'},
+  Turkey:   {flag:'🇹🇷',data:[19.7,19.5,15.0,11.8,12.4,11.8,11.7,14.0,16.1,17.5,19.9,21.3,54.4,73.5,80.2,64.3,55.2,38.2,61.8,64.8,67.1,71.6,52.0,47.1],rate:50.0,fx:'+22.1%',gdp:4.5,outlook:'Volatile'},
+  Kenya:    {flag:'🇰🇪',data:[5.6,5.8,3.8,5.8,5.6,4.2,3.6,5.6,5.9,6.3,6.9,5.6,5.6,7.9,8.5,9.4,9.1,7.9,6.8,6.9,5.0,4.6,3.6,4.0],rate:13.0,fx:'+2.5%',gdp:5.0,outlook:'Stable'},
+  Argentina:{flag:'🇦🇷',data:[54.4,57.3,53.5,52.9,42.6,43.6,36.5,36.1,42.6,50.2,51.3,50.9,52.3,64.0,78.5,94.8,102.5,115.6,124.4,160.9,276.2,289.4,236.7,193.5],rate:60.0,fx:'+112%',gdp:-1.8,outlook:'Crisis'},
+};
+const PAL = ['#b8f57a','#ff6b6b','#6dcff6','#c4a8ff','#ffb84d','#f48fb1','#80cbc4','#b0bec5'];
+const hexRgb = h => { const r=/^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(h); return r?`${parseInt(r[1],16)},${parseInt(r[2],16)},${parseInt(r[3],16)}`:'200,200,200'; };
+
+Chart.defaults.color = '#5a7394';
+Chart.defaults.borderColor = '#1e2840';
+Chart.defaults.font.family = "'Geist Mono', monospace";
+Chart.defaults.font.size = 10.5;
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.querySelector(`[data-page="${name}"]`).classList.add('active');
+  if(name==='dashboard'&&!window._di){initDashboard();window._di=true;}
+  if(name==='model'&&!window._mi){initModel();window._mi=true;}
+  if(name==='data'&&!window._dti){loadSampleData();window._dti=true;}
+  if(name==='forecast'&&!window._fi){initForecast();window._fi=true;}
+  if(name==='compare'&&!window._ci){initCompare();window._ci=true;}
+  if(name==='scenario'&&!window._si){initScenario();window._si=true;}
+}
+
+/* ── DASHBOARD ── */
+function initDashboard() {
+  buildCountrySnapshot();
+  const ds5 = Object.entries(COUNTRIES).slice(0,5).map(([n,d],i)=>({
+    label:n,data:d.data,borderColor:PAL[i],backgroundColor:'transparent',
+    borderWidth:1.5,pointRadius:0,tension:0.35
+  }));
+  new Chart(document.getElementById('cpiHistChart'),{type:'line',data:{labels:MONTHS,datasets:ds5},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{boxWidth:8,padding:12}}},scales:{x:{ticks:{maxTicksLimit:8}},y:{ticks:{callback:v=>v+'%'}}}}});
+  new Chart(document.getElementById('corrChart'),{type:'bar',data:{labels:['Interest Rate','FX Depr.','GDP Growth','Money Supply','Oil Price','Fiscal Deficit'],datasets:[{label:'Corr. w/ CPI',data:[0.62,-0.41,0.21,0.78,0.55,0.48],backgroundColor:ctx=>ctx.raw>=0?'rgba(184,245,122,0.35)':'rgba(255,107,107,0.35)',borderColor:ctx=>ctx.raw>=0?'#b8f57a':'#ff6b6b',borderWidth:1,borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{min:-1,max:1,ticks:{callback:v=>v.toFixed(1)}}}}});
+  const intData=COUNTRIES.Nigeria.data.map((d,i)=>({x:8+Math.sin(i)*3+Math.random()*2,y:d}));
+  new Chart(document.getElementById('intInflChart'),{type:'scatter',data:{datasets:[{label:'Nigeria',data:intData,backgroundColor:'rgba(184,245,122,0.45)',pointRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{title:{display:true,text:'Interest Rate (%)'}},y:{title:{display:true,text:'CPI (%)'}}}}});
+  new Chart(document.getElementById('fxChart'),{type:'line',data:{labels:MONTHS.slice(-12),datasets:[{label:'NGN',data:[460,475,485,510,1200,1350,1500,1560,1480,1510,1550,1590],borderColor:'#b8f57a',fill:false,pointRadius:0,tension:0.35},{label:'GHS',data:[8.2,8.8,9.5,10.1,10.8,11.5,12.0,12.8,13.4,14.0,14.6,15.1],borderColor:'#ff6b6b',fill:false,pointRadius:0,tension:0.35}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{boxWidth:8}}},scales:{x:{ticks:{maxTicksLimit:6}}}}});
+  new Chart(document.getElementById('gdpChart'),{type:'bar',data:{labels:['Nigeria','Brazil','Ghana','India','Egypt','Turkey','Kenya'],datasets:[{label:'GDP 2024',data:[2.9,3.1,3.1,7.2,2.7,4.5,5.0],backgroundColor:PAL,borderRadius:4,borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>v+'%'}}}}});
+}
+
+function buildCountrySnapshot(){
+  const rows=[['Nigeria','🇳🇬','30.7%','↑','LR',true],['Brazil','🇧🇷','4.8%','→','ARIMA',false],['Ghana','🇬🇭','22.1%','↓','RF',true],['India','🇮🇳','5.5%','→','LR',false],['Egypt','🇪🇬','24.4%','↓','LR',true],['Turkey','🇹🇷','47.1%','↓','ARIMA',true]];
+  document.getElementById('countrySnapshotTbl').innerHTML=rows.map(([c,f,inf,tr,mod,risk])=>`<tr><td>${f} ${c}</td><td style="color:${parseFloat(inf)>15?'#ff6b6b':parseFloat(inf)>8?'#ffb84d':'#b8f57a'};font-family:'Geist Mono',monospace">${inf}</td><td style="color:${tr==='↑'?'#ff6b6b':tr==='↓'?'#b8f57a':'#5a7394'}">${tr}</td><td><span class="pill pill-violet">${mod}</span></td><td><span class="pill ${risk?'pill-amber':'pill-green'}">${risk?'Elevated':'Normal'}</span></td></tr>`).join('');
+}
+
+/* ── DATA ── */
+function loadSampleData(){
+  const rows=[];
+  Object.entries(COUNTRIES).forEach(([c,d])=>{for(let y=2020;y<=2024;y++)rows.push({country:c,year:y,cpi:(d.data[Math.floor(Math.random()*d.data.length)]).toFixed(1),interest:d.rate,fx:(900+Math.random()*200).toFixed(2),gdp:(d.gdp+(Math.random()-.5)*.5).toFixed(2),ms:(12+Math.random()*8).toFixed(1)});});
+  document.getElementById('rowCount').textContent=rows.length+' rows';
+  document.getElementById('dataPreviewBody').innerHTML=rows.slice(0,30).map((r,i)=>`<tr><td style="color:var(--muted);font-family:'Geist Mono',monospace">${i+1}</td><td>${COUNTRIES[r.country].flag} ${r.country}</td><td style="font-family:'Geist Mono',monospace">${r.year}</td><td style="color:var(--lime);font-family:'Geist Mono',monospace">${r.cpi}%</td><td style="font-family:'Geist Mono',monospace">${r.interest}%</td><td style="font-family:'Geist Mono',monospace">${r.fx}</td><td style="color:${r.gdp>0?'#b8f57a':'#ff6b6b'};font-family:'Geist Mono',monospace">${r.gdp}%</td><td style="font-family:'Geist Mono',monospace">${r.ms}%</td><td><span class="pill pill-green">Clean</span></td></tr>`).join('');
+}
+function loadCSV(e){alert(`"${e.target.files[0]?.name}" uploaded. In the Java backend this would be parsed with OpenCSV and persisted.`);loadSampleData();}
+function exportData(){let csv='Country,Year,CPI,InterestRate,ExchangeRate,GDPGrowth\n';Object.entries(COUNTRIES).forEach(([c,d])=>{csv+=`${c},2024,${d.data[d.data.length-1]},${d.rate},1000,${d.gdp}\n`;});const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);a.download='inflascope_export.csv';a.click();}
+
+/* ── MODEL ── */
+let selModel='lr';
+function selectModel(el,t){document.querySelectorAll('.model-option').forEach(c=>c.classList.remove('sel'));el.classList.add('sel');selModel=t;}
+function initModel(){
+  window._apC=new Chart(document.getElementById('actualPredChart'),{type:'line',data:{labels:[],datasets:[{label:'Actual',data:[],borderColor:'#6dcff6',borderWidth:1.5,pointRadius:2,fill:false},{label:'Predicted',data:[],borderColor:'#b8f57a',borderWidth:1.5,borderDash:[4,3],pointRadius:0,fill:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{boxWidth:8}}}}});
+  window._rC=new Chart(document.getElementById('residualChart'),{type:'bar',data:{labels:[],datasets:[{label:'Residuals',data:[],backgroundColor:'rgba(109,207,246,0.35)',borderColor:'#6dcff6',borderWidth:1,borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{title:{display:true,text:'Residual (%)'}}}}});
+}
+function trainModel(){
+  const btn=document.getElementById('trainBtn');
+  btn.innerHTML='<span class="loader"></span> Training…';btn.disabled=true;
+  setTimeout(()=>{
+    const actual=COUNTRIES.Nigeria.data.slice(-16);
+    const noise=actual.map(v=>v+(Math.random()-.5)*2);
+    const labels=MONTHS.slice(-16);
+    window._apC.data.labels=labels;window._apC.data.datasets[0].data=actual;window._apC.data.datasets[1].data=noise;window._apC.update();
+    const res=actual.map((v,i)=>+(noise[i]-v).toFixed(2));
+    window._rC.data.labels=labels;window._rC.data.datasets[0].data=res;window._rC.update();
+    const mae=(res.reduce((s,r)=>s+Math.abs(r),0)/res.length).toFixed(3);
+    const rmse=Math.sqrt(res.reduce((s,r)=>s+r*r,0)/res.length).toFixed(3);
+    document.getElementById('ev-mae').textContent=mae;document.getElementById('ev-rmse').textContent=rmse;
+    document.getElementById('ev-r2').textContent=(0.87+Math.random()*.07).toFixed(4);
+    document.getElementById('ev-mape').textContent=(parseFloat(mae)/18*100).toFixed(2)+'%';
+    document.getElementById('evalBadge').style.display='inline';
+    btn.innerHTML='Train Model';btn.disabled=false;
+  },2000);
+}
+
+/* ── FORECAST ── */
+function initForecast(){
+  window._fcC=new Chart(document.getElementById('forecastChart'),{type:'line',data:{labels:[],datasets:[]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{boxWidth:8}}},scales:{x:{ticks:{maxTicksLimit:12}},y:{ticks:{callback:v=>v+'%'}}}}});
+  runForecast();
+}
+function runForecast(){
+  const c=document.getElementById('fcCountry').value;
+  const d=COUNTRIES[c];if(!d||!window._fcC)return;
+  const hist=d.data,last=hist[hist.length-1];
+  const hz=['Q1 2025','Q2 2025','Q3 2025','Q4 2025','Q1 2026','Q2 2026','Q3 2026','Q4 2026'];
+  const fp=hz.map((_,i)=>+(last+(Math.sin(i)*.8-.3+Math.random()*.5)).toFixed(2));
+  const ci=1.4+Math.random()*.6;
+  const lo=fp.map(v=>+(v-ci).toFixed(2)),hi=fp.map(v=>+(v+ci).toFixed(2));
+  window._fcC.data.labels=[...MONTHS,...hz];
+  window._fcC.data.datasets=[
+    {label:'Historical',data:[...hist,...Array(8).fill(null)],borderColor:'#6dcff6',borderWidth:1.5,pointRadius:0,fill:false,tension:0.3},
+    {label:'Forecast',data:[...Array(hist.length-1).fill(null),last,...fp],borderColor:'#b8f57a',borderWidth:2,borderDash:[5,3],pointRadius:0,fill:false},
+    {label:'Upper CI',data:[...Array(hist.length).fill(null),...hi],borderColor:'rgba(184,245,122,0.2)',backgroundColor:'rgba(184,245,122,0.06)',fill:'+1',borderWidth:1,pointRadius:0},
+    {label:'Lower CI',data:[...Array(hist.length).fill(null),...lo],borderColor:'rgba(184,245,122,0.2)',fill:false,borderWidth:1,pointRadius:0},
+  ];
+  window._fcC.update();
+  ['q1','q2','q3','q4'].forEach((q,i)=>document.getElementById('fc-'+q).textContent=fp[i]+'%');
+  document.getElementById('forecastTableBody').innerHTML=hz.slice(0,4).map((h,i)=>`<tr><td>${h}</td><td style="color:var(--lime)">${fp[i]}%</td><td>${lo[i]}%</td><td>${hi[i]}%</td><td style="color:${fp[i]>last?'#ff6b6b':'#b8f57a'}">${fp[i]>last?'↑':'↓'} ${Math.abs(fp[i]-last).toFixed(2)}pp</td><td><span class="pill ${fp[i]>last+1?'pill-red':fp[i]>last?'pill-amber':'pill-green'}">${fp[i]>last+1?'High':fp[i]>last?'Med':'Low'}</span></td></tr>`).join('');
+}
+function updateForecast(){if(window._fcC)runForecast();}
+
+/* ── COMPARE ── */
+let activeC=new Set(['Nigeria','Brazil','Ghana','India','Turkey']);
+function initCompare(){
+  document.getElementById('countrySelector').innerHTML=Object.keys(COUNTRIES).map(c=>`<span class="ctag ${activeC.has(c)?'active':''}" onclick="toggleC('${c}',this)">${COUNTRIES[c].flag} ${c}</span>`).join('');
+  renderCompare();
+}
+function toggleC(c,el){if(activeC.has(c)){if(activeC.size>2)activeC.delete(c);}else activeC.add(c);el.classList.toggle('active',activeC.has(c));renderCompare();}
+function renderCompare(){
+  const cs=[...activeC];
+  const sorted=[...cs].sort((a,b)=>COUNTRIES[b].data[23]-COUNTRIES[a].data[23]);
+  const mx=Math.max(...sorted.map(c=>COUNTRIES[c].data[23]));
+  document.getElementById('compareBarList').innerHTML=sorted.map((c,i)=>{const v=COUNTRIES[c].data[23];return`<div class="cbar-item"><div class="cbar-country">${COUNTRIES[c].flag} ${c}</div><div class="cbar-wrap"><div class="cbar-fill" style="width:${Math.round(v/mx*100)}%;background:${PAL[i%PAL.length]}"></div></div><div class="cbar-val">${v}%</div></div>`;}).join('');
+  if(window._rc)window._rc.destroy();
+  window._rc=new Chart(document.getElementById('radarChart'),{type:'radar',data:{labels:['CPI','Interest','FX Risk','GDP','Stability','Debt'],datasets:cs.slice(0,5).map((c,i)=>({label:c,data:[COUNTRIES[c].data[23]/5,COUNTRIES[c].rate/5,parseFloat(COUNTRIES[c].fx)/10+5,Math.max(0,COUNTRIES[c].gdp+2),5+Math.random()*3,4+Math.random()*4],borderColor:PAL[i],backgroundColor:`rgba(${hexRgb(PAL[i])},0.08)`,borderWidth:1.5,pointRadius:3}))},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{boxWidth:8}}},scales:{r:{ticks:{display:false}}}}});
+  if(window._clc)window._clc.destroy();
+  window._clc=new Chart(document.getElementById('compareLineChart'),{type:'line',data:{labels:MONTHS,datasets:cs.map((c,i)=>({label:c,data:COUNTRIES[c].data,borderColor:PAL[i],fill:false,pointRadius:0,tension:0.3,borderWidth:1.5}))},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{boxWidth:8}}},scales:{x:{ticks:{maxTicksLimit:8}},y:{ticks:{callback:v=>v+'%'}}}}});
+  document.getElementById('countryDeepTable').innerHTML=cs.map(c=>{const d=COUNTRIES[c],v=d.data;const a=(arr)=>(arr.reduce((s,x)=>s+x,0)/arr.length).toFixed(1);return`<tr><td>${d.flag} ${c}</td><td>${a(v.slice(12,16))}%</td><td>${a(v.slice(16,20))}%</td><td style="color:var(--lime)">${a(v.slice(20,24))}%</td><td style="font-family:'Geist Mono',monospace">${d.rate}%</td><td style="color:${d.fx.startsWith('+')?'#ff6b6b':'#b8f57a'};font-family:'Geist Mono',monospace">${d.fx}</td><td style="color:${d.gdp>0?'#b8f57a':'#ff6b6b'};font-family:'Geist Mono',monospace">${d.gdp}%</td><td><span class="pill ${d.outlook.includes('Risk')||d.outlook==='Crisis'?'pill-red':d.outlook==='Volatile'?'pill-amber':'pill-green'}">${d.outlook}</span></td></tr>`;}).join('');
+}
+
+/* ── SCENARIO ── */
+let sv={int:12.5,fx:8,gdp:3.2,ms:14,oil:85,def:4.5},sh=[],src=0;
+function updateScenario(k,v){sv[k]=parseFloat(v);const f={int:x=>x.toFixed(2)+'%',fx:x=>x.toFixed(2)+'%',gdp:x=>x.toFixed(2)+'%',ms:x=>x.toFixed(2)+'%',oil:x=>'$'+Math.round(x),def:x=>x.toFixed(2)+'%'};document.getElementById('sv-'+k).textContent=f[k](sv[k]);}
+function initScenario(){
+  window._ic=new Chart(document.getElementById('impactChart'),{type:'bar',data:{labels:['Interest Rate','FX Depr.','GDP Growth','Money Supply','Oil Price','Fiscal Deficit'],datasets:[{label:'Contribution (pp)',data:[0,0,0,0,0,0],backgroundColor:PAL.slice(0,6).map(c=>`rgba(${hexRgb(c)},0.45)`),borderColor:PAL.slice(0,6),borderWidth:1,borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{title:{display:true,text:'pp contribution'}}}}});
+  window._shc=new Chart(document.getElementById('scenarioHistChart'),{type:'line',data:{labels:[],datasets:[{label:'Predicted Inflation',data:[],borderColor:'#ff6b6b',backgroundColor:'rgba(255,107,107,0.06)',fill:true,tension:0.3,borderWidth:2,pointRadius:4,pointBackgroundColor:'#ff6b6b'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>v+'%'}}}}});
+  runScenario();
+}
+function runScenario(){
+  const base=8.47,c={int:(sv.int-12.5)*-0.15,fx:(sv.fx-8)*0.15,gdp:(sv.gdp-3.2)*-0.22,ms:(sv.ms-14)*0.09,oil:(sv.oil-85)*0.025,def:(sv.def-4.5)*0.18};
+  const delta=Object.values(c).reduce((s,v)=>s+v,0),res=Math.max(0,base+delta);
+  document.getElementById('scenarioResult').textContent=res.toFixed(1)+'%';
+  const ds=(delta>=0?'+':'')+delta.toFixed(2)+'pp';
+  document.getElementById('scenarioDelta').textContent=ds;
+  document.getElementById('scenarioDelta').style.color=delta>0?'var(--coral)':'var(--lime)';
+  document.getElementById('scenarioBar').style.width=Math.min(95,res/35*100)+'%';
+  window._ic.data.datasets[0].data=Object.values(c).map(v=>+v.toFixed(3));window._ic.update();
+  src++;sh.push({l:'Run '+src,v:res});if(sh.length>10)sh.shift();
+  window._shc.data.labels=sh.map(h=>h.l);window._shc.data.datasets[0].data=sh.map(h=>+h.v.toFixed(2));window._shc.update();
+}
+function resetScenario(){sv={int:12.5,fx:8,gdp:3.2,ms:14,oil:85,def:4.5};document.querySelectorAll('#page-scenario input[type=range]').forEach((el,i)=>{el.value=[12.5,8,3.2,14,85,4.5][i];});['int','fx','gdp','ms','oil','def'].forEach((k,i)=>{const f=[x=>x.toFixed(2)+'%',x=>x.toFixed(2)+'%',x=>x.toFixed(2)+'%',x=>x.toFixed(2)+'%',x=>'$'+Math.round(x),x=>x.toFixed(2)+'%'];document.getElementById('sv-'+k).textContent=f[i](sv[k]);});runScenario();}
+
+/* ── DRAG UPLOAD ── */
+const uz=document.getElementById('uploadZone');
+if(uz){uz.addEventListener('dragover',e=>{e.preventDefault();uz.classList.add('over');});uz.addEventListener('dragleave',()=>uz.classList.remove('over'));uz.addEventListener('drop',e=>{e.preventDefault();uz.classList.remove('over');});}
+
+/* BOOT */
+initDashboard();window._di=true;
+</script>
+</body>
+</html>
